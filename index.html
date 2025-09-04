@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>azhr_nit — Album & Catatan</title>
+  <meta name="description" content="Galeri album dan catatan harian yang simpel, elegan, dan nyaman dilihat." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg: #f7f7f8;
+      --card: #ffffff;
+      --fg: #111214;
+      --muted:#6b7280;
+      --ring:#e5e7eb;
+      --accent:#ec4899; /* pink elegan */
+      --radius:16px;
+      --shadow: 0 8px 30px rgba(0,0,0,.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root{
+        --bg:#0b0c0f; --card:#0f1115; --fg:#e5e7eb; --muted:#9ca3af; --ring:#1f2430; --shadow:0 8px 30px rgba(0,0,0,.35);
+        --accent:#f472b6;
+      }
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,Helvetica,sans-serif;
+      background:radial-gradient(1200px 600px at 90% -10%, rgba(236,72,153,.08), transparent 60%),
+                 radial-gradient(1000px 500px at -10% 110%, rgba(236,72,153,.07), transparent 60%),
+                 var(--bg);
+      color:var(--fg);
+    }
+    .container{max-width:980px;margin:auto;padding:20px}
+    header{
+      position:sticky;top:0;z-index:20;background:rgba(255,255,255,.45);
+      backdrop-filter:saturate(120%) blur(8px);
+      border-bottom:1px solid var(--ring);
+    }
+    @media (prefers-color-scheme: dark){
+      header{background:rgba(15,17,21,.55)}
+    }
+    .nav{display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:980px;margin:0 auto;padding:10px 20px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .avatar{
+      width:44px;height:44px;border-radius:50%;overflow:hidden;border:1px solid var(--ring)
+    }
+    .avatar img{width:100%;height:100%;object-fit:cover}
+    .name{font-weight:700;letter-spacing:.2px}
+    .handle{font-size:.9rem;color:var(--muted)}
+    .tabs{display:flex;gap:8px}
+    .tab{
+      border:1px solid var(--ring); padding:8px 12px;border-radius:999px; background:var(--card); color:var(--fg);
+      box-shadow: var(--shadow); font-weight:600; font-size:.92rem; cursor:pointer; transition:transform .05s ease;
+    }
+    .tab[aria-selected="true"]{outline:2px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+    .tab:active{transform:translateY(1px)}
+    .section{padding:22px}
+    .card{
+      background:var(--card); border:1px solid var(--ring); border-radius:var(--radius); box-shadow:var(--shadow);
+      padding:18px;
+    }
+    .section-title{
+      margin:0 0 14px; font-size:clamp(1.15rem,2vw,1.35rem); font-weight:700; letter-spacing:.2px
+    }
+    /* Album filter chips */
+    .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+    .chip{
+      padding:6px 10px;border:1px solid var(--ring);border-radius:999px;background:var(--card);color:var(--fg);
+      cursor:pointer;font-size:.88rem
+    }
+    .chip.active{background:color-mix(in srgb, var(--accent) 14%, var(--card)); border-color:color-mix(in srgb, var(--accent) 40%, var(--ring));}
+
+    /* Gallery grid */
+    .gallery{
+      display:grid; gap:10px;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    }
+    .tile{
+      overflow:hidden;border-radius:14px;border:1px solid var(--ring);position:relative;background:#ddd;
+      aspect-ratio: 1/1; /* kotak rapi */
+    }
+    .tile img{
+      width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease, filter .35s ease;
+    }
+    .tile:hover img{transform:scale(1.03)}
+    .album-label{
+      position:absolute; right:8px; bottom:8px; font-size:.7rem; background:rgba(0,0,0,.45); color:#fff; padding:4px 8px;border-radius:999px
+    }
+    /* Lightbox */
+    .lightbox{
+      position:fixed; inset:0; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; z-index:50;
+      backdrop-filter: blur(6px);
+    }
+    .lightbox.open{display:flex}
+    .lightbox figure{max-width:min(92vw,1000px); max-height:86vh; margin:0;position:relative}
+    .lightbox img{width:100%; height:100%; object-fit:contain; border-radius:14px; background:#000}
+    .lightbox .close, .lightbox .prev, .lightbox .next{
+      position:absolute; top:50%; transform:translateY(-50%); background:rgba(255,255,255,.15); color:#fff;
+      border:1px solid rgba(255,255,255,.25); width:42px;height:42px;border-radius:999px;display:grid;place-items:center;
+      cursor:pointer; user-select:none;
+    }
+    .lightbox .close{top:-14px; right:-14px; transform:none}
+    .lightbox .prev{left:-54px}
+    .lightbox .next{right:-54px}
+    @media (max-width:760px){
+      .lightbox .prev{left:8px}
+      .lightbox .next{right:8px}
+    }
+
+    /* Daily notes */
+    .note-form{display:grid; gap:10px; margin-bottom:14px}
+    textarea{
+      width:100%; min-height:110px; padding:12px; border-radius:12px; resize:vertical;
+      border:1px solid var(--ring); background:var(--card); color:var(--fg); font:inherit
+    }
+    .btn{
+      appearance:none; border:1px solid var(--ring); background:var(--card); color:var(--fg); padding:10px 14px;
+      border-radius:10px; font-weight:600; cursor:pointer; box-shadow:var(--shadow)
+    }
+    .btn.primary{
+      background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 18%, var(--card)), color-mix(in srgb, var(--accent) 28%, var(--card)));
+      border-color:color-mix(in srgb, var(--accent) 45%, var(--ring));
+    }
+    .notes{display:grid; gap:12px}
+    .note{
+      border:1px solid var(--ring); border-radius:12px; padding:12px; background:var(--card)
+    }
+    .note small{color:var(--muted)}
+    .note .actions{display:flex; gap:10px; margin-top:8px}
+    .footer{padding:30px 20px;color:var(--muted);text-align:center}
+    .fade{animation:fade .25s ease both}
+    @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <div class="brand">
+        <div class="avatar"><img src="images/profile.jpg" alt="Foto profil"></div>
+        <div>
+          <div class="name">azhr_nit</div>
+          <div class="handle">@azhr_nit • Album & Catatan</div>
+        </div>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Navigasi">
+        <button class="tab" role="tab" aria-selected="true" data-target="albums">Album</button>
+        <button class="tab" role="tab" aria-selected="false" data-target="notes">Catatan Harian</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ALBUMS -->
+    <section id="albums" class="section fade" role="tabpanel" aria-labelledby="tab-albums">
+      <div class="card">
+        <h2 class="section-title">Album</h2>
+        <div class="chips" id="album-chips"></div>
+        <div class="gallery" id="gallery"></div>
+      </div>
+    </section>
+
+    <!-- NOTES -->
+    <section id="notes" class="section" hidden role="tabpanel" aria-labelledby="tab-notes">
+      <div class="card">
+        <h2 class="section-title">Catatan Harian</h2>
+        <form class="note-form" id="note-form">
+          <textarea id="note-text" placeholder="Tulis catatan hari ini... (misal: 'Hari ini jalan sore bareng Nita di pantai')"></textarea>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn primary" type="submit">Simpan</button>
+            <button class="btn" type="button" id="clear-notes" title="Hapus semua catatan">Hapus Semua</button>
+            <button class="btn" type="button" id="export-notes" title="Unduh catatan">Unduh .txt</button>
+          </div>
+        </form>
+        <div class="notes" id="notes-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- LIGHTBOX -->
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <figure>
+      <img id="lightbox-img" alt="">
+      <div class="close" id="close" title="Tutup" aria-label="Tutup">✕</div>
+      <div class="prev" id="prev" title="Sebelumnya" aria-label="Sebelumnya">❮</div>
+      <div class="next" id="next" title="Berikutnya" aria-label="Berikutnya">❯</div>
+    </figure>
+  </div>
+
+  <footer class="footer">
+    © <span id="year"></span> azhr_nit · Dibuat simpel, elegan, dan ramah mata.
+  </footer>
+
+  <script>
+    // ====== 1) ATUR ALBUM & FOTO DI SINI ======
+    // Ganti path "images/..." dengan foto kamu di folder /images
+    // Album contoh sudah disiapkan — silakan ubah/hapus sesuai kebutuhan.
+    const albums = [
+      {
+        name: "Kita Berdua",
+        photos: [
+          { src: "images/kita-1.jpg", alt: "Kita bergandengan" },
+          { src: "images/kita-2.jpg", alt: "Foto berdua" },
+          { src: "images/kita-3.jpg", alt: "Momennya" },
+          // Contoh placeholder online (boleh dihapus kalau fotomu sudah ada):
+          { src: "https://images.unsplash.com/photo-1520975916090-3105956dac38?q=80&w=1200&auto=format&fit=crop", alt: "Placeholder romansa" }
+        ]
+      },
+      {
+        name: "Kenangan",
+        photos: [
+          { src: "images/kenangan-1.jpg", alt: "Kenangan 1" },
+          { src: "images/kenangan-2.jpg", alt: "Kenangan 2" },
+          { src: "images/kenangan-3.jpg", alt: "Kenangan 3" }
+        ]
+      },
+      {
+        name: "Random",
+        photos: [
+          { src: "images/random-1.jpg", alt: "Random 1" },
+          { src: "images/random-2.jpg", alt: "Random 2" },
+          { src: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1200&auto=format&fit=crop", alt: "Placeholder kota" }
+        ]
+      }
+    ];
+    // ====== /END PENGATURAN ALBUM ======
+
+    // Utility: DOM
+    const $ = s => document.querySelector(s);
+    const $$ = s => document.querySelectorAll(s);
+
+    // Tabs
+    const tabs = $$('.tab');
+    tabs.forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        tabs.forEach(b=>b.setAttribute('aria-selected','false'));
+        btn.setAttribute('aria-selected','true');
+        const target = btn.dataset.target;
+        ['albums','notes'].forEach(id=>{
+          const el = document.getElementById(id);
+          if(id===target){ el.hidden=false; el.classList.add('fade'); }
+          else { el.hidden=true; el.classList.remove('fade'); }
+        })
+      })
+    });
+
+    // Render chips + gallery
+    let activeAlbum = albums[0]?.name || "";
+    function renderChips(){
+      const wrap = $('#album-chips');
+      wrap.innerHTML = '';
+      albums.forEach(a=>{
+        const chip = document.createElement('button');
+        chip.className = 'chip' + (a.name===activeAlbum?' active':'');
+        chip.textContent = a.name;
+        chip.addEventListener('click', ()=>{ activeAlbum = a.name; renderChips(); renderGallery(); });
+        wrap.appendChild(chip);
+      });
+    }
+
+    let flat = []; // data saat album aktif
+    function renderGallery(){
+      const g = $('#gallery'); g.innerHTML='';
+      const album = albums.find(a=>a.name===activeAlbum) || albums[0];
+      flat = album?.photos || [];
+      flat.forEach((p, idx)=>{
+        const tile = document.createElement('div');
+        tile.className='tile';
+        const img = document.createElement('img');
+        img.loading='lazy';
+        img.src = p.src;
+        img.alt = p.alt || ('Foto '+(idx+1));
+        img.onerror = () => { img.style.filter='grayscale(100%)'; };
+        tile.appendChild(img);
+
+        const label = document.createElement('div');
+        label.className='album-label';
+        label.textContent = album.name;
+        tile.appendChild(label);
+
+        tile.addEventListener('click', ()=>openLightbox(idx));
+        g.appendChild(tile);
+      });
+    }
+
+    // Lightbox sederhana
+    const lb = $('#lightbox'), lbImg = $('#lightbox-img');
+    let current = 0;
+    function openLightbox(i){
+      current = i; lb.classList.add('open');
+      lb.setAttribute('aria-hidden','false');
+      lbImg.src = flat[current]?.src || '';
+      lbImg.alt = flat[current]?.alt || 'Foto';
+    }
+    function closeLightbox(){ lb.classList.remove('open'); lb.setAttribute('aria-hidden','true'); }
+    $('#close').onclick = closeLightbox;
+    $('#prev').onclick = ()=>{ current = (current-1+flat.length)%flat.length; openLightbox(current); }
+    $('#next').onclick = ()=>{ current = (current+1)%flat.length; openLightbox(current); }
+    lb.addEventListener('click', (e)=>{ if(e.target===lb) closeLightbox(); });
+    document.addEventListener('keydown', (e)=>{
+      if(lb.classList.contains('open')){
+        if(e.key==='Escape') closeLightbox();
+        if(e.key==='ArrowLeft') $('#prev').click();
+        if(e.key==='ArrowRight') $('#next').click();
+      }
+    });
+
+    // Catatan Harian (localStorage)
+    const KEY = 'azhr_notes_v1';
+    const listEl = $('#notes-list');
+    function loadNotes(){ try{ return JSON.parse(localStorage.getItem(KEY)) || []; }catch{ return []; } }
+    function saveNotes(data){ localStorage.setItem(KEY, JSON.stringify(data)); }
+    function renderNotes(){
+      const data = loadNotes();
+      listEl.innerHTML = '';
+      if(!data.length){
+        const empty = document.createElement('div');
+        empty.className='note';
+        empty.innerHTML = '<small>Belum ada catatan. Tulis sesuatu di atas lalu klik <b>Simpan</b>.</small>';
+        listEl.appendChild(empty);
+        return;
+      }
+      data.sort((a,b)=>b.time-a.time);
+      for(const n of data){
+        const wrap = document.createElement('div');
+        wrap.className='note';
+        const d = new Date(n.time);
+        wrap.innerHTML = `<small>${d.toLocaleDateString('id-ID', { weekday:'long', year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit' })}</small>
+                          <div style="white-space:pre-wrap;margin-top:6px">${escapeHTML(n.text)}</div>`;
+        const actions = document.createElement('div');
+        actions.className='actions';
+        const del = document.createElement('button'); del.className='btn'; del.textContent='Hapus';
+        del.addEventListener('click', ()=>{
+          const next = loadNotes().filter(x=>x.id!==n.id); saveNotes(next); renderNotes();
+        });
+        actions.appendChild(del);
+        wrap.appendChild(actions);
+        listEl.appendChild(wrap);
+      }
+    }
+    function escapeHTML(s){ return s.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])); }
+
+    $('#note-form').addEventListener('submit', e=>{
+      e.preventDefault();
+      const text = $('#note-text').value.trim();
+      if(!text) return;
+      const data = loadNotes();
+      data.push({ id: crypto.randomUUID(), time: Date.now(), text });
+      saveNotes(data); $('#note-text').value=''; renderNotes();
+    });
+    $('#clear-notes').addEventListener('click', ()=>{
+      if(confirm('Hapus semua catatan?')){ localStorage.removeItem(KEY); renderNotes(); }
+    });
+    $('#export-notes').addEventListener('click', ()=>{
+      const data = loadNotes();
+      const lines = data.sort((a,b)=>a.time-b.time).map(n=>{
+        const d = new Date(n.time).toLocaleString('id-ID');
+        return `[${d}] ${n.text}`;
+      }).join('\n\n');
+      const blob = new Blob([lines || 'Belum ada catatan.'], {type:'text/plain'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'catatan-harian.txt';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    // Init
+    document.getElementById('year').textContent = new Date().getFullYear();
+    renderChips(); renderGallery(); renderNotes();
+  </script>
+</body>
+</html>
